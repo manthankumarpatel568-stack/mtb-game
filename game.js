@@ -305,12 +305,10 @@ pointer-events:none;
 hud.innerHTML = `
 MTB UNLEASHED<br>
 <span id="bikeSpeed">0</span> km/h<br>
-<small>
-W Accelerate · S Brake<br>
+<small>W Accelerate · S Brake<br>
 A/D Steer · SPACE Jump · X 360<br>
 E Wheelie · R Stoppie<br>
-C Camera · N Day/Night
-</small><br>
+C Camera · N Day/Night</small><br>
 <span id="bikeStatus">READY</span>
 `;
 
@@ -329,18 +327,15 @@ let onGround = true;
 let cameraMode = 0;
 let night = false;
 let jumpPressed = false;
-
 let spinActive = false;
 let spinProgress = 0;
 let airSpinAngle = 0;
 let spinCompleted = false;
 let stuntScore = 0;
-
 let crashed = false;
 let crashTimer = 0;
 let crashTilt = 0;
 let riderDetached = false;
-let previousY = 0;
 
 const spawnPosition = new THREE.Vector3(0, 0, 0);
 
@@ -349,14 +344,7 @@ addEventListener('keydown', e => {
 
     if (e.code === 'Space') e.preventDefault();
 
-    // X = 360 while airborne
-    if (
-        e.code === 'KeyX' &&
-        !e.repeat &&
-        !onGround &&
-        !crashed &&
-        !spinActive
-    ) {
+    if (e.code === 'KeyX' && !e.repeat && !onGround && !crashed && !spinActive) {
         spinActive = true;
         spinProgress = 0;
         spinCompleted = false;
@@ -392,7 +380,6 @@ const clock = new THREE.Clock();
 const desiredCam = new THREE.Vector3();
 const lookTarget = new THREE.Vector3();
 
-// CRASH SYSTEM
 function triggerCrash(reason = 'CRASH!') {
     if (crashed) return;
 
@@ -403,7 +390,6 @@ function triggerCrash(reason = 'CRASH!') {
     verticalVelocity = 0;
     spinActive = false;
 
-    // Rider separates from bike.
     if (!riderDetached) {
         bike.updateMatrixWorld(true);
 
@@ -426,7 +412,6 @@ function triggerCrash(reason = 'CRASH!') {
     statusLabel.textContent = reason + ' RESPAWNING...';
 }
 
-// RESPAWN
 function respawnBike() {
     bike.position.copy(spawnPosition);
     bike.rotation.set(0, Math.PI, 0);
@@ -434,10 +419,8 @@ function respawnBike() {
     if (riderDetached) {
         scene.remove(rider);
         bike.add(rider);
-
         rider.position.set(0, 0, 0);
         rider.rotation.set(0, 0, 0);
-
         riderDetached = false;
     }
 
@@ -446,30 +429,26 @@ function respawnBike() {
     verticalVelocity = 0;
     onGround = true;
     jumpPressed = false;
-
     spinActive = false;
     spinProgress = 0;
     airSpinAngle = 0;
     spinCompleted = false;
-
     crashed = false;
     crashTimer = 0;
 
     statusLabel.textContent = 'READY';
 }
+
 function animate() {
     requestAnimationFrame(animate);
 
     const dt = Math.min(clock.getDelta(), 0.04);
 
-    // CRASH ANIMATION
+    // CRASH AND RESPAWN
     if (crashed) {
         crashTimer -= dt;
-
         crashTilt = THREE.MathUtils.lerp(
-            crashTilt,
-            1.15,
-            1 - Math.exp(-5 * dt)
+            crashTilt, 1.15, 1 - Math.exp(-5 * dt)
         );
 
         bike.rotation.z = crashTilt;
@@ -487,8 +466,7 @@ function animate() {
         );
 
         camera.position.lerp(
-            desiredCam,
-            1 - Math.exp(-5.5 * dt)
+            desiredCam, 1 - Math.exp(-5.5 * dt)
         );
 
         lookTarget.set(
@@ -500,15 +478,11 @@ function animate() {
         camera.lookAt(lookTarget);
         speedLabel.textContent = '0';
 
-        if (crashTimer <= 0) {
-            respawnBike();
-        }
+        if (crashTimer <= 0) respawnBike();
 
         renderer.render(scene, camera);
         return;
     }
-
-    previousY = bike.position.y;
 
     // SPEED
     if (keys.KeyW || keys.ArrowUp) {
@@ -519,7 +493,6 @@ function animate() {
         speed *= Math.pow(0.992, dt * 60);
     }
 
-    // Actual maximum approximately 85 km/h
     speed = THREE.MathUtils.clamp(speed, -4, 23.6);
 
     // STEERING
@@ -534,9 +507,7 @@ function animate() {
     }
 
     const forward = new THREE.Vector3(
-        Math.sin(heading),
-        0,
-        Math.cos(heading)
+        Math.sin(heading), 0, Math.cos(heading)
     );
 
     bike.position.addScaledVector(forward, speed * dt);
@@ -583,7 +554,6 @@ function animate() {
             }
         }
 
-        // AUTOMATIC RAMP LAUNCH
         if (
             !r.launched &&
             localZ <= -r.length / 2 &&
@@ -603,51 +573,44 @@ function animate() {
             r.launched = false;
         }
     }
-
-    // GRAVITY AND LANDING
-    let landedThisFrame = false;
-
-    if (!onRamp) {
-        verticalVelocity -= 19 * dt;
+        // GRAVITY AND LANDING
+    if (!onRamp && !onGround) {
+        verticalVelocity -= 16 * dt;
         bike.position.y += verticalVelocity * dt;
 
         if (bike.position.y <= 0) {
             const impactSpeed = verticalVelocity;
 
-            landedThisFrame =
-                previousY > 0.03 || !onGround;
-
             bike.position.y = 0;
             verticalVelocity = 0;
             onGround = true;
 
-            if (landedThisFrame) {
-                if (impactSpeed < -10.5) {
-                    triggerCrash('HARD LANDING!');
-                } else if (
-                    spinActive ||
-                    (airSpinAngle > 0.1 && !spinCompleted)
-                ) {
-                    triggerCrash('360 FAILED!');
-                } else {
-                    airSpinAngle = 0;
+            if (impactSpeed < -22) {
+                triggerCrash('HARD LANDING!');
+            } else if (
+                spinActive ||
+                (airSpinAngle > 0.1 && !spinCompleted)
+            ) {
+                spinActive = false;
+                airSpinAngle = 0;
+                spinCompleted = false;
+                statusLabel.textContent = 'SPIN NOT FINISHED';
+            } else {
+                airSpinAngle = 0;
 
-                    statusLabel.textContent =
-                        spinCompleted
-                            ? '360 LANDED! +' + stuntScore
-                            : 'LANDING!';
+                statusLabel.textContent = spinCompleted
+                    ? '360 LANDED! +' + stuntScore
+                    : 'LANDING!';
 
-                    spinCompleted = false;
-                }
+                spinCompleted = false;
             }
         }
     }
 
-    // 360 DEGREE ROTATION
+    // 360 SPIN
     if (spinActive && !onGround) {
         spinProgress = Math.min(
-            1,
-            spinProgress + dt / 0.85
+            1, spinProgress + dt / 0.68
         );
 
         const eased =
@@ -669,38 +632,59 @@ function animate() {
     // WHEELIE AND STOPPIE
     let targetPitch = 0;
 
-    if (onGround && !onRamp) {
+    if (onGround && !onRamp && Math.abs(speed) > 1.2) {
         if (keys.KeyE && !keys.KeyR) {
-            targetPitch = -0.48;
-        }
-
-        if (keys.KeyR && !keys.KeyE) {
-            targetPitch = 0.48;
+            targetPitch = -0.38;
+            statusLabel.textContent = 'WHEELIE';
+        } else if (keys.KeyR && !keys.KeyE) {
+            targetPitch = 0.38;
+            statusLabel.textContent = 'STOPPIE';
         }
     }
 
     bike.rotation.x = THREE.MathUtils.lerp(
         bike.rotation.x,
         targetPitch,
-        1 - Math.exp(-7 * dt)
+        1 - Math.exp(-5.5 * dt)
     );
 
-    // WHEELS
+    // KEEP WHEEL CLOSE TO GROUND
+    if (onGround && !onRamp) {
+        const pitch = bike.rotation.x;
+
+        const frontWheelY =
+            0.62 * Math.cos(pitch) -
+            0.95 * Math.sin(pitch);
+
+        const rearWheelY =
+            0.62 * Math.cos(pitch) +
+            0.95 * Math.sin(pitch);
+
+        const lowestWheelY = Math.min(
+            frontWheelY, rearWheelY
+        );
+
+        bike.position.y = Math.max(
+            0, 0.645 - lowestWheelY
+        );
+    }
+
+    // WHEEL ROTATION
     for (const wheel of wheels) {
         wheel.rotation.x -= speed * dt / 0.57;
     }
 
-    // BIKE ROTATION
+    // BIKE ORIENTATION
     bike.rotation.y = heading + airSpinAngle;
-
     bike.rotation.z =
         -steer * Math.min(Math.abs(speed) / 45, 0.18);
 
-    // SPEEDOMETER SHOWS LOWER SPEED
-    speedLabel.textContent =
-        Math.round(Math.abs(speed) * 2.4);
+    // SPEEDOMETER
+    speedLabel.textContent = Math.round(
+        Math.abs(speed) * 2.4
+    );
 
-    // BOUNDARIES
+    // MAP BOUNDARIES
     bike.position.x = THREE.MathUtils.clamp(
         bike.position.x, -320, 320
     );
@@ -709,7 +693,7 @@ function animate() {
         bike.position.z, -320, 320
     );
 
-    // CAMERA
+    // THIRD PERSON CAMERA
     if (cameraMode === 0) {
         desiredCam.set(
             bike.position.x - Math.sin(heading) * 11,
@@ -725,8 +709,7 @@ function animate() {
     }
 
     camera.position.lerp(
-        desiredCam,
-        1 - Math.exp(-5.5 * dt)
+        desiredCam, 1 - Math.exp(-5.5 * dt)
     );
 
     lookTarget.set(
