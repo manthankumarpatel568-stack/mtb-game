@@ -136,7 +136,7 @@ for (let z = -280; z <= 280; z += 18) {
     tree(13, z);
 }
 
-// RAMPS
+// RAMPS WITH COLLISION
 const ramps = [];
 
 function makeRamp(x, z, width = 6, height = 2.3, length = 9, rotation = 0) {
@@ -284,7 +284,7 @@ rod([0, 1.45, -0.1], [0.24, 0.95, -0.5], 0.08, pants, rider);
     if (el) el.remove();
 });
 
-// HUD
+// ONE SPEEDOMETER
 const hud = document.createElement('div');
 
 hud.style.cssText = `
@@ -307,7 +307,7 @@ MTB UNLEASHED<br>
 <span id="bikeSpeed">0</span> km/h<br>
 <small>W Accelerate · S Brake<br>
 A/D Steer · SPACE Jump · X 360<br>
-E Wheelie · R Stoppie<br>
+E Stoppie · R Wheelie<br>
 C Camera · N Day/Night</small><br>
 <span id="bikeStatus">READY</span>
 `;
@@ -336,6 +336,7 @@ let crashed = false;
 let crashTimer = 0;
 let crashTilt = 0;
 let riderDetached = false;
+let previousY = 0;
 
 const spawnPosition = new THREE.Vector3(0, 0, 0);
 
@@ -409,7 +410,7 @@ function triggerCrash(reason = 'CRASH!') {
         riderDetached = true;
     }
 
-    statusLabel.textContent = reason + ' RESPAWNING...';
+    statusLabel.textContent = reason + '  RESPAWNING...';
 }
 
 function respawnBike() {
@@ -483,6 +484,8 @@ function animate() {
         renderer.render(scene, camera);
         return;
     }
+
+    previousY = bike.position.y;
 
     // SPEED
     if (keys.KeyW || keys.ArrowUp) {
@@ -629,24 +632,30 @@ function animate() {
         }
     }
 
-    // WHEELIE AND STOPPIE
-    let targetPitch = 0;
+    // E = STOPPIE, R = WHEELIE
+    const canStunt =
+        onGround && !onRamp && Math.abs(speed) > 1.2;
 
-    if (onGround && !onRamp && Math.abs(speed) > 1.2) {
-        if (keys.KeyE && !keys.KeyR) {
-            targetPitch = -0.38;
-            statusLabel.textContent = 'WHEELIE';
-        } else if (keys.KeyR && !keys.KeyE) {
-            targetPitch = 0.38;
-            statusLabel.textContent = 'STOPPIE';
-        }
+    if (canStunt && keys.KeyE && !keys.KeyR) {
+        bike.rotation.x -= 1.05 * dt;
+        statusLabel.textContent = 'STOPPIE';
+    } else if (canStunt && keys.KeyR && !keys.KeyE) {
+        bike.rotation.x += 1.05 * dt;
+        statusLabel.textContent = 'WHEELIE';
+    } else {
+        bike.rotation.x = THREE.MathUtils.lerp(
+            bike.rotation.x,
+            0,
+            1 - Math.exp(-3.8 * dt)
+        );
     }
 
-    bike.rotation.x = THREE.MathUtils.lerp(
-        bike.rotation.x,
-        targetPitch,
-        1 - Math.exp(-5.5 * dt)
-    );
+    // TOO MUCH LIFT = CRASH
+    if (canStunt && bike.rotation.x < -0.72) {
+        triggerCrash('STOPPIE TOO HIGH!');
+    } else if (canStunt && bike.rotation.x > 0.82) {
+        triggerCrash('WHEELIE TOO HIGH!');
+    }
 
     // KEEP WHEEL CLOSE TO GROUND
     if (onGround && !onRamp) {
