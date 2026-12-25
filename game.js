@@ -89,7 +89,6 @@ function makeRoad(x, z, width, length, rotation = 0) {
 
         line.rotation.x = -Math.PI / 2;
         line.rotation.z = rotation;
-
         line.position.set(
             x + Math.sin(rotation) * i,
             0.025,
@@ -261,14 +260,6 @@ for (const x of [-65, 65]) {
 
     tower.position.set(x, 39, 0);
     bridge.add(tower);
-
-    const cable = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.25, 0.25, 75, 8),
-        mat(0xdddddd)
-    );
-
-    cable.position.set(x, 40, 0);
-    bridge.add(cable);
 }
 
 for (let x = -80; x <= 80; x += 10) {
@@ -343,52 +334,50 @@ scene.add(bike);
 
 const wheelGeometry = new THREE.TorusGeometry(0.55, 0.09, 12, 32);
 
-// FIXED WHEELS
-// Bike front faces +X.
-// Wheel axle must point along X.
-// Therefore wheel's circular face must lie in YZ plane.
+// ==========================================
+// CORRECT WHEEL ORIENTATION
+// Bike front = +X
+// Wheel axle = Z
+// Wheel circular face = XY
+// ==========================================
 
 function createWheel(x) {
     const wheelGroup = new THREE.Group();
 
-    // Tyre
+    // Tyre - no rotation
     const tyre = new THREE.Mesh(wheelGeometry, blackMat);
-
-    // Rotate tyre so its circular face points sideways.
-    tyre.rotation.y = Math.PI / 2;
     wheelGroup.add(tyre);
 
-    // Inner rim
+    // Rim - no rotation
     const rim = new THREE.Mesh(
         new THREE.TorusGeometry(0.43, 0.035, 8, 32),
         metalMat
     );
 
-    rim.rotation.y = Math.PI / 2;
     wheelGroup.add(rim);
 
-    // Hub axle
+    // Hub axle along Z
     const hub = new THREE.Mesh(
         new THREE.CylinderGeometry(0.08, 0.08, 0.3, 16),
         metalMat
     );
 
-    hub.rotation.z = Math.PI / 2;
+    hub.rotation.x = Math.PI / 2;
     wheelGroup.add(hub);
 
-    // Spokes
+    // Spokes on both sides
     for (let i = 0; i < 12; i++) {
         const angle = (i / 12) * Math.PI * 2;
 
         const spoke = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.012, 0.012, 1.05, 5),
+            new THREE.CylinderGeometry(0.012, 0.012, 0.86, 5),
             metalMat
         );
 
         spoke.position.set(
             0,
-            Math.cos(angle) * 0.27,
-            Math.sin(angle) * 0.27
+            Math.cos(angle) * 0.22,
+            Math.sin(angle) * 0.22
         );
 
         spoke.rotation.x = angle;
@@ -528,8 +517,6 @@ function createCar(x, z, axis) {
     }
 
     car.position.set(x, 0, z);
-
-    // Car model faces +X.
     car.rotation.y = axis === 'z' ? Math.PI / 2 : 0;
 
     scene.add(car);
@@ -708,7 +695,6 @@ const turboMaxSpeed = 42;
 const gravity = 22;
 
 bike.position.set(0, 0, 0);
-bike.rotation.y = 0;
 
 function respawn() {
     bike.position.set(0, 0, 0);
@@ -777,7 +763,6 @@ function updateBike(dt) {
     bike.position.x += Math.cos(bike.rotation.y) * speed * dt;
     bike.position.z -= Math.sin(bike.rotation.y) * speed * dt;
 
-    // Rider standing while turbo is active
     const standAmount = turbo ? 1 : 0;
 
     torso.position.y = THREE.MathUtils.lerp(
@@ -800,9 +785,9 @@ function updateBike(dt) {
 
     helmet.position.y = head.position.y + 0.17;
 
-    // Correct wheel spin around the axle (X axis)
-    rearWheel.rotation.x -= speed * dt;
-    frontWheel.rotation.x -= speed * dt;
+    // Correct axle rotation: Z axis
+    rearWheel.rotation.z -= speed * dt;
+    frontWheel.rotation.z -= speed * dt;
 
     // Wheelie and stoppie
     if (!airborne) {
