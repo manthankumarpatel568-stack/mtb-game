@@ -1,15 +1,15 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 // ==========================================
-// MTB UNLEASHED - OPEN WORLD NYC
+// MTB UNLEASHED - NYC OPEN WORLD
 // ==========================================
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91c7ed);
-scene.fog = new THREE.Fog(0x91c7ed, 180, 850);
+scene.fog = new THREE.Fog(0x91c7ed, 180, 1000);
 
 const camera = new THREE.PerspectiveCamera(
-    70, window.innerWidth / window.innerHeight, 0.1, 1500
+    70, window.innerWidth / window.innerHeight, 0.1, 1800
 );
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -42,13 +42,17 @@ const sidewalkMat = mat(0x999b9d);
 const whiteMat = mat(0xffffff);
 const blackMat = mat(0x151515);
 const metalMat = mat(0x777e84);
+const skinMat = mat(0xd8a477);
+const shirtMat = mat(0xe02d2d);
+const pantsMat = mat(0x202b3c);
+
 const buildingColors = [
     0x9aabb9, 0xb9b2a5, 0x777f8d,
     0xd1c7b4, 0x687d91, 0xa0a0a0
 ];
 
 // ==========================================
-// WORLD
+// GROUND
 // ==========================================
 
 const ground = new THREE.Mesh(
@@ -60,31 +64,37 @@ ground.position.y = -0.15;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// Roads
+// ==========================================
+// ROADS
+// ==========================================
+
 function makeRoad(x, z, width, length, rotation = 0) {
     const road = new THREE.Mesh(
         new THREE.PlaneGeometry(width, length),
         roadMat
     );
+
     road.rotation.x = -Math.PI / 2;
     road.rotation.z = rotation;
     road.position.set(x, 0, z);
     road.receiveShadow = true;
     scene.add(road);
 
-    // Road markings
     for (let i = -length / 2 + 8; i < length / 2; i += 18) {
         const line = new THREE.Mesh(
             new THREE.PlaneGeometry(0.25, 7),
             whiteMat
         );
+
         line.rotation.x = -Math.PI / 2;
         line.rotation.z = rotation;
+
         line.position.set(
             x + Math.sin(rotation) * i,
             0.025,
             z + Math.cos(rotation) * i
         );
+
         scene.add(line);
     }
 }
@@ -108,6 +118,7 @@ for (let z = -500; z <= 500; z += 100) {
             new THREE.BoxGeometry(3, 0.2, 100),
             sidewalkMat
         );
+
         path.position.set(x, 0.05, z);
         scene.add(path);
     }
@@ -122,14 +133,15 @@ function createBuilding(x, z, width, depth, height) {
 
     const body = new THREE.Mesh(
         new THREE.BoxGeometry(width, height, depth),
-        mat(buildingColors[Math.floor(Math.random() * buildingColors.length)])
+        mat(buildingColors[
+            Math.floor(Math.random() * buildingColors.length)
+        ])
     );
+
     body.position.y = height / 2;
     body.castShadow = true;
     body.receiveShadow = true;
     building.add(body);
-
-    const floors = Math.floor(height / 5);
 
     for (let y = 3; y < height - 2; y += 5) {
         for (let wx = -width / 2 + 2; wx < width / 2 - 1; wx += 4) {
@@ -137,6 +149,7 @@ function createBuilding(x, z, width, depth, height) {
                 new THREE.BoxGeometry(1.7, 2.3, 0.12),
                 mat(0x8cc7df, 0.25)
             );
+
             windowMesh.position.set(wx, y, depth / 2 + 0.07);
             building.add(windowMesh);
 
@@ -158,30 +171,24 @@ for (let x = -500; x <= 500; x += 55) {
             (Math.abs(x) < 50 && Math.abs(z) < 50)
         ) continue;
 
-        const h = 20 + Math.random() * 95;
-        createBuilding(x, z, 30, 30, h);
+        createBuilding(
+            x, z, 30, 30, 20 + Math.random() * 95
+        );
     }
 }
 
-// Special tall skyline
 for (let i = 0; i < 30; i++) {
     const x = -450 + Math.random() * 900;
     const z = -450 + Math.random() * 900;
+
     if (Math.abs(x) < 70 && Math.abs(z) < 70) continue;
+
     createBuilding(x, z, 22, 22, 100 + Math.random() * 120);
 }
 
 // ==========================================
-// CENTRAL PARK
+// TREES AND CENTRAL PARK
 // ==========================================
-
-const park = new THREE.Mesh(
-    new THREE.PlaneGeometry(170, 170),
-    mat(0x397c38)
-);
-park.rotation.x = -Math.PI / 2;
-park.position.set(320, 0.02, 320);
-scene.add(park);
 
 function createTree(x, z, scale = 1) {
     const tree = new THREE.Group();
@@ -190,6 +197,7 @@ function createTree(x, z, scale = 1) {
         new THREE.CylinderGeometry(0.35, 0.5, 4 * scale, 8),
         mat(0x68442a)
     );
+
     trunk.position.y = 2 * scale;
     tree.add(trunk);
 
@@ -197,6 +205,7 @@ function createTree(x, z, scale = 1) {
         new THREE.SphereGeometry(2.5 * scale, 9, 8),
         mat(0x286c30)
     );
+
     leaves.position.y = 5 * scale;
     leaves.castShadow = true;
     tree.add(leaves);
@@ -204,6 +213,15 @@ function createTree(x, z, scale = 1) {
     tree.position.set(x, 0, z);
     scene.add(tree);
 }
+
+const park = new THREE.Mesh(
+    new THREE.PlaneGeometry(170, 170),
+    mat(0x397c38)
+);
+
+park.rotation.x = -Math.PI / 2;
+park.position.set(320, 0.02, 320);
+scene.add(park);
 
 for (let i = 0; i < 180; i++) {
     createTree(
@@ -213,11 +231,12 @@ for (let i = 0; i < 180; i++) {
     );
 }
 
-// Trees around city
 for (let i = 0; i < 200; i++) {
     const x = (Math.random() - 0.5) * 1000;
     const z = (Math.random() - 0.5) * 1000;
+
     if (Math.abs(x % 100) < 20 || Math.abs(z % 100) < 20) continue;
+
     createTree(x, z, 0.7 + Math.random() * 0.5);
 }
 
@@ -231,6 +250,7 @@ const bridgeRoad = new THREE.Mesh(
     new THREE.BoxGeometry(180, 1.5, 18),
     mat(0x777777)
 );
+
 bridgeRoad.position.y = 12;
 bridge.add(bridgeRoad);
 
@@ -239,6 +259,7 @@ for (const x of [-65, 65]) {
         new THREE.BoxGeometry(5, 55, 5),
         mat(0x777f85)
     );
+
     tower.position.set(x, 39, 0);
     bridge.add(tower);
 
@@ -246,6 +267,7 @@ for (const x of [-65, 65]) {
         new THREE.CylinderGeometry(0.25, 0.25, 75, 8),
         mat(0xdddddd)
     );
+
     cable.position.set(x, 40, 0);
     bridge.add(cable);
 }
@@ -255,6 +277,7 @@ for (let x = -80; x <= 80; x += 10) {
         new THREE.BoxGeometry(0.5, 28, 0.5),
         metalMat
     );
+
     pole.position.set(x, 26, 0);
     bridge.add(pole);
 }
@@ -283,10 +306,7 @@ function createRamp(x, z, width, height, rotation = 0) {
         bevelEnabled: false
     });
 
-    const mesh = new THREE.Mesh(
-        geometry,
-        mat(0x333b44)
-    );
+    const mesh = new THREE.Mesh(geometry, mat(0x333b44));
     mesh.castShadow = true;
     ramp.add(mesh);
 
@@ -294,30 +314,26 @@ function createRamp(x, z, width, height, rotation = 0) {
     ramp.rotation.y = rotation;
     scene.add(ramp);
 
-    ramps.push({
-        x, z, width, height, rotation,
-        length: 5
-    });
+    ramps.push({ x, z, width, height });
 }
 
-// Small roadside ramps
-createRamp(30, 25, 7, 2.2, 0);
-createRamp(-30, -75, 7, 2, Math.PI);
-createRamp(225, 30, 7, 2, 0);
-createRamp(-225, -30, 7, 2, Math.PI);
+createRamp(30, 25, 7, 2.2);
+createRamp(-30, -75, 7, 2);
+createRamp(225, 30, 7, 2);
+createRamp(-225, -30, 7, 2);
 
-// Stunt park
 const stuntGround = new THREE.Mesh(
     new THREE.PlaneGeometry(100, 100),
     mat(0x777777)
 );
+
 stuntGround.rotation.x = -Math.PI / 2;
 stuntGround.position.set(320, 0.03, -250);
 scene.add(stuntGround);
 
-createRamp(290, -270, 18, 7, 0);
-createRamp(350, -230, 20, 9, Math.PI);
-createRamp(320, -300, 16, 6, Math.PI / 2);
+createRamp(290, -270, 18, 7);
+createRamp(350, -230, 20, 9);
+createRamp(320, -300, 16, 6);
 
 // ==========================================
 // BIKE
@@ -330,6 +346,7 @@ const wheelGeometry = new THREE.TorusGeometry(0.55, 0.09, 10, 24);
 
 function createWheel(x) {
     const wheel = new THREE.Mesh(wheelGeometry, blackMat);
+
     wheel.position.set(x, 0.65, 0);
     wheel.rotation.y = Math.PI / 2;
     bike.add(wheel);
@@ -338,6 +355,7 @@ function createWheel(x) {
         new THREE.CylinderGeometry(0.08, 0.08, 0.25, 12),
         metalMat
     );
+
     hub.rotation.z = Math.PI / 2;
     hub.position.set(x, 0.65, 0);
     bike.add(hub);
@@ -359,15 +377,17 @@ function rod(a, b, radius = 0.045, material = metalMat) {
     );
 
     mesh.position.copy(start).add(end).multiplyScalar(0.5);
+
     mesh.quaternion.setFromUnitVectors(
         new THREE.Vector3(0, 1, 0),
         direction.normalize()
     );
+
     bike.add(mesh);
     return mesh;
 }
 
-// Bike frame
+// Frame
 rod([-0.9, 0.65, 0], [-0.35, 1.15, 0], 0.055);
 rod([-0.35, 1.15, 0], [0.9, 0.65, 0], 0.055);
 rod([0.9, 0.65, 0], [0.2, 0.65, 0], 0.055);
@@ -382,12 +402,9 @@ const seat = new THREE.Mesh(
     new THREE.BoxGeometry(0.45, 0.12, 0.3),
     blackMat
 );
+
 seat.position.set(-0.45, 1.5, 0);
 bike.add(seat);
-
-// Pedals
-rod([-0.1, 0.58, 0], [0.5, 0.58, 0], 0.07);
-rod([0.2, 0.58, 0], [0.2, 0.58, 0.5], 0.045);
 
 // ==========================================
 // RIDER
@@ -396,30 +413,36 @@ rod([0.2, 0.58, 0], [0.2, 0.58, 0.5], 0.045);
 const rider = new THREE.Group();
 bike.add(rider);
 
-const skinMat = mat(0xd8a477);
-const shirtMat = mat(0xe02d2d);
-const pantsMat = mat(0x202b3c);
-const helmetMat = mat(0xeeeeee);
-
 function sphere(parent, x, y, z, sx, sy, sz, material) {
     const mesh = new THREE.Mesh(
         new THREE.SphereGeometry(1, 12, 10),
         material
     );
+
     mesh.position.set(x, y, z);
     mesh.scale.set(sx, sy, sz);
     mesh.castShadow = true;
     parent.add(mesh);
+
     return mesh;
 }
 
-const torso = sphere(rider, -0.15, 2.05, 0, 0.3, 0.48, 0.24, shirtMat);
-const head = sphere(rider, 0.12, 2.65, 0, 0.22, 0.25, 0.22, skinMat);
-const helmet = sphere(rider, 0.12, 2.82, 0, 0.26, 0.16, 0.25, helmetMat);
+const torso = sphere(
+    rider, -0.15, 2.05, 0, 0.3, 0.48, 0.24, shirtMat
+);
+
+const head = sphere(
+    rider, 0.12, 2.65, 0, 0.22, 0.25, 0.22, skinMat
+);
+
+const helmet = sphere(
+    rider, 0.12, 2.82, 0, 0.26, 0.16, 0.25, mat(0xeeeeee)
+);
 
 const leftArm = rod(
     [-0.2, 2.3, -0.18], [0.7, 1.35, -0.18], 0.09, shirtMat
 );
+
 const rightArm = rod(
     [-0.2, 2.3, 0.18], [0.7, 1.35, 0.18], 0.09, shirtMat
 );
@@ -427,25 +450,29 @@ const rightArm = rod(
 const leftLeg = rod(
     [-0.2, 1.8, -0.13], [0.2, 0.75, -0.15], 0.11, pantsMat
 );
+
 const rightLeg = rod(
     [-0.2, 1.8, 0.13], [0.2, 0.75, 0.15], 0.11, pantsMat
 );
 
 // ==========================================
-// TRAFFIC
+// CARS
 // ==========================================
 
 const cars = [];
 
-function createCar(x, z, direction) {
+function createCar(x, z, axis) {
     const car = new THREE.Group();
+
+    const colors = [
+        0xd83232, 0x2266bb, 0xeeeeee, 0x222222, 0xe8b52d
+    ];
 
     const body = new THREE.Mesh(
         new THREE.BoxGeometry(4, 1.5, 2),
-        mat([0xd83232, 0x2266bb, 0xeeeeee, 0x222222, 0xe8b52d][
-            Math.floor(Math.random() * 5)
-        ])
+        mat(colors[Math.floor(Math.random() * colors.length)])
     );
+
     body.position.y = 1;
     car.add(body);
 
@@ -453,6 +480,7 @@ function createCar(x, z, direction) {
         new THREE.BoxGeometry(2, 0.9, 1.7),
         mat(0x9ec4d7)
     );
+
     roof.position.y = 2;
     car.add(roof);
 
@@ -462,6 +490,7 @@ function createCar(x, z, direction) {
                 new THREE.CylinderGeometry(0.45, 0.45, 0.25, 12),
                 blackMat
             );
+
             wheel.rotation.x = Math.PI / 2;
             wheel.position.set(wx, 0.55, wz);
             car.add(wheel);
@@ -469,29 +498,35 @@ function createCar(x, z, direction) {
     }
 
     car.position.set(x, 0, z);
-    car.rotation.y = direction;
+
+    // Car model ka front +X direction mein hai.
+    // Z road par chalne ke liye model ko 90 degree ghumao.
+    car.rotation.y = axis === 'z' ? Math.PI / 2 : 0;
+
     scene.add(car);
 
     cars.push({
         object: car,
-        direction,
-        speed: 7 + Math.random() * 5,
-        axis: direction === 0 ? 'z' : 'x',
-        start: direction === 0 ? z : x
+        axis,
+        speed: 14 + Math.random() * 6
     });
 }
 
+// Cars on vertical roads (Z direction)
 for (let i = 0; i < 35; i++) {
     createCar(
         Math.random() > 0.5 ? 12 : -12,
         -450 + Math.random() * 900,
-        0
+        'z'
     );
+}
 
+// Cars on horizontal roads (X direction)
+for (let i = 0; i < 35; i++) {
     createCar(
         -450 + Math.random() * 900,
         Math.random() > 0.5 ? 12 : -12,
-        Math.PI / 2
+        'x'
     );
 }
 
@@ -504,16 +539,29 @@ const pedestrians = [];
 function createPedestrian(x, z) {
     const person = new THREE.Group();
 
-    sphere(person, 0, 1.5, 0, 0.22, 0.35, 0.2, mat(0x3978bb));
-    sphere(person, 0, 2, 0, 0.18, 0.2, 0.18, skinMat);
+    sphere(
+        person, 0, 1.5, 0,
+        0.22, 0.35, 0.2, mat(0x3978bb)
+    );
 
-    const leg1 = rod([0, 1.3, -0.1], [0, 0.3, -0.1], 0.08, pantsMat);
-    const leg2 = rod([0, 1.3, 0.1], [0, 0.3, 0.1], 0.08, pantsMat);
+    sphere(
+        person, 0, 2, 0,
+        0.18, 0.2, 0.18, skinMat
+    );
 
-    person.add(leg1, leg2);
+    rod(
+        [0, 1.3, -0.1], [0, 0.3, -0.1],
+        0.08, pantsMat
+    );
+
+    rod(
+        [0, 1.3, 0.1], [0, 0.3, 0.1],
+        0.08, pantsMat
+    );
+
     person.position.set(x, 0, z);
-
     scene.add(person);
+
     pedestrians.push({
         object: person,
         direction: Math.random() * Math.PI * 2,
@@ -533,12 +581,22 @@ for (let i = 0; i < 65; i++) {
 // ==========================================
 
 const hud = document.createElement('div');
+
 hud.style.cssText = `
-position:fixed;top:15px;left:15px;color:white;
-font-family:Arial;background:#0009;padding:15px;
-border-radius:12px;line-height:1.8;font-size:16px;
-z-index:10;pointer-events:none;
+position:fixed;
+top:15px;
+left:15px;
+color:white;
+font-family:Arial;
+background:#0009;
+padding:15px;
+border-radius:12px;
+line-height:1.8;
+font-size:16px;
+z-index:10;
+pointer-events:none;
 `;
+
 hud.innerHTML = `
 <b>🚵 MTB UNLEASHED</b><br>
 Speed: <span id="speed">0</span> km/h<br>
@@ -546,15 +604,26 @@ Stunt: <span id="stunt">None</span><br>
 Score: <span id="score">0</span><br>
 Turbo: <span id="turbo">OFF</span>
 `;
+
 document.body.appendChild(hud);
 
 const controls = document.createElement('div');
+
 controls.style.cssText = `
-position:fixed;bottom:15px;left:15px;color:white;
-font-family:Arial;background:#0009;padding:12px;
-border-radius:10px;line-height:1.6;font-size:13px;
-z-index:10;pointer-events:none;
+position:fixed;
+bottom:15px;
+left:15px;
+color:white;
+font-family:Arial;
+background:#0009;
+padding:12px;
+border-radius:10px;
+line-height:1.6;
+font-size:13px;
+z-index:10;
+pointer-events:none;
 `;
+
 controls.innerHTML = `
 <b>CONTROLS</b><br>
 W / S - Accelerate / Brake<br>
@@ -565,6 +634,7 @@ E - Stoppie | R - Wheelie<br>
 X - 360 Spin | C - Camera<br>
 N - Day / Night
 `;
+
 document.body.appendChild(controls);
 
 // ==========================================
@@ -573,12 +643,26 @@ document.body.appendChild(controls);
 
 const keys = {};
 
+let closeCamera = false;
+let night = false;
+
 window.addEventListener('keydown', e => {
     keys[e.code] = true;
 
-    if (e.code === 'KeyC') closeCamera = !closeCamera;
-    if (e.code === 'KeyN') toggleNight();
-    if (e.code === 'KeyX' && !spinActive && airborne) {
+    if (e.code === 'KeyC' && !e.repeat) {
+        closeCamera = !closeCamera;
+    }
+
+    if (e.code === 'KeyN' && !e.repeat) {
+        toggleNight();
+    }
+
+    if (
+        e.code === 'KeyX' &&
+        !e.repeat &&
+        !spinActive &&
+        airborne
+    ) {
         spinActive = true;
         spinProgress = 0;
     }
@@ -588,12 +672,18 @@ window.addEventListener('keyup', e => {
     keys[e.code] = false;
 });
 
-let closeCamera = false;
-let night = false;
+window.addEventListener('blur', () => {
+    for (const key in keys) keys[key] = false;
+});
+
+// ==========================================
+// DAY / NIGHT
+// ==========================================
 
 function toggleNight() {
     night = !night;
-    scene.background = new THREE.Color(night ? 0x080d25 : 0x91c7ed);
+
+    scene.background.set(night ? 0x080d25 : 0x91c7ed);
     scene.fog.color.set(night ? 0x080d25 : 0x91c7ed);
     sun.intensity = night ? 0.25 : 2.5;
 }
@@ -615,27 +705,39 @@ let score = 0;
 let stuntName = 'None';
 let jumpCooldown = 0;
 
-const normalMaxSpeed = 23.6;
-const turboMaxSpeed = 34;
+const normalMaxSpeed = 30;
+const turboMaxSpeed = 42;
 const gravity = 22;
 
+// Bike front points toward +X.
+// Initial rotation 0 means it travels straight along +X.
 bike.position.set(0, 0, 0);
+bike.rotation.y = 0;
 
 function respawn() {
     bike.position.set(0, 0, 0);
     bike.rotation.set(0, 0, 0);
+
     bikePitch = 0;
     speed = 0;
     verticalSpeed = 0;
+    steering = 0;
+
     airborne = false;
     crashed = false;
+
     rider.visible = true;
     bike.visible = true;
+
+    spinActive = false;
+    spinProgress = 0;
+
     stuntName = 'None';
 }
 
 function crash() {
     if (crashed) return;
+
     crashed = true;
     crashTimer = 1.8;
     speed = 0;
@@ -646,62 +748,77 @@ function updateBike(dt) {
     if (crashed) {
         crashTimer -= dt;
         bike.rotation.z += dt * 2;
-        if (crashTimer <= 0) respawn();
+
+        if (crashTimer <= 0) {
+            respawn();
+        }
+
         return;
     }
 
     const turbo = keys.ShiftLeft || keys.ShiftRight;
     const maxSpeed = turbo ? turboMaxSpeed : normalMaxSpeed;
 
-    // Acceleration
+    // ACCELERATION
     if (keys.KeyW) {
-        speed += (turbo ? 16 : 10) * dt;
+        speed += (turbo ? 19 : 13) * dt;
     } else {
-        speed -= 3 * dt;
+        speed -= 2.5 * dt;
     }
 
-    if (keys.KeyS) speed -= 18 * dt;
+    if (keys.KeyS) {
+        speed -= 20 * dt;
+    }
 
     speed = THREE.MathUtils.clamp(speed, -8, maxSpeed);
 
-    // Steering
-    if (keys.KeyA) steering += 2.2 * dt;
-    if (keys.KeyD) steering -= 2.2 * dt;
-    if (!keys.KeyA && !keys.KeyD) steering *= 0.94;
+    // STEERING
+    if (keys.KeyA) steering += 2.5 * dt;
+    if (keys.KeyD) steering -= 2.5 * dt;
+
+    if (!keys.KeyA && !keys.KeyD) {
+        steering *= Math.pow(0.03, dt);
+    }
 
     steering = THREE.MathUtils.clamp(steering, -1, 1);
 
-    bike.rotation.y += steering * speed * 0.018 * dt;
+    // Turning changes heading, not the forward direction itself.
+    if (Math.abs(speed) > 0.2) {
+        bike.rotation.y += steering * speed * 0.025 * dt;
+    }
 
-    // Movement
-    bike.position.x += Math.sin(bike.rotation.y) * speed * dt;
-    bike.position.z += Math.cos(bike.rotation.y) * speed * dt;
+    // Correct forward movement for a bike facing +X.
+    bike.position.x += Math.cos(bike.rotation.y) * speed * dt;
+    bike.position.z -= Math.sin(bike.rotation.y) * speed * dt;
 
-    // Turbo standing animation
+    // TURBO STANDING ANIMATION
     const standAmount = turbo ? 1 : 0;
 
     torso.position.y = THREE.MathUtils.lerp(
-        torso.position.y, 2.05 + standAmount * 0.35, dt * 6
+        torso.position.y,
+        2.05 + standAmount * 0.35,
+        dt * 6
     );
 
     torso.position.x = THREE.MathUtils.lerp(
-        torso.position.x, -0.15 - standAmount * 0.15, dt * 6
+        torso.position.x,
+        -0.15 - standAmount * 0.15,
+        dt * 6
     );
 
     head.position.y = THREE.MathUtils.lerp(
-        head.position.y, 2.65 + standAmount * 0.35, dt * 6
+        head.position.y,
+        2.65 + standAmount * 0.35,
+        dt * 6
     );
 
     helmet.position.y = head.position.y + 0.17;
 
-    leftArm.position.y = 0;
-    rightArm.position.y = 0;
-
-    // Wheel rotation
+    // WHEEL ROTATION
     rearWheel.rotation.x -= speed * dt;
     frontWheel.rotation.x -= speed * dt;
 
-    // Wheelie and stoppie
+    // WHEELIE AND STOPPIE
     if (!airborne) {
         if (keys.KeyR) {
             bikePitch = Math.min(bikePitch + dt * 1.1, 1.2);
@@ -710,8 +827,13 @@ function updateBike(dt) {
             bikePitch = Math.max(bikePitch - dt * 1.1, -1.2);
             stuntName = 'STOPPIE';
         } else {
-            bikePitch = THREE.MathUtils.lerp(bikePitch, 0, dt * 2.5);
-            if (Math.abs(bikePitch) < 0.08) stuntName = 'None';
+            bikePitch = THREE.MathUtils.lerp(
+                bikePitch, 0, dt * 2.5
+            );
+
+            if (Math.abs(bikePitch) < 0.08) {
+                stuntName = 'None';
+            }
         }
 
         if (bikePitch > 0.82 || bikePitch < -0.72) {
@@ -719,7 +841,7 @@ function updateBike(dt) {
         }
     }
 
-    // Jump
+    // JUMP
     if (keys.Space && !airborne && jumpCooldown <= 0) {
         verticalSpeed = 9;
         airborne = true;
@@ -728,13 +850,16 @@ function updateBike(dt) {
 
     jumpCooldown -= dt;
 
-    // Ramp launch
+    // RAMP LAUNCH
     if (!airborne) {
         for (const ramp of ramps) {
             const dx = bike.position.x - ramp.x;
             const dz = bike.position.z - ramp.z;
 
-            if (Math.abs(dx) < ramp.width / 2 && Math.abs(dz) < 5) {
+            if (
+                Math.abs(dx) < ramp.width / 2 &&
+                Math.abs(dz) < 5
+            ) {
                 if (speed > 5) {
                     verticalSpeed = 8.5;
                     airborne = true;
@@ -744,7 +869,7 @@ function updateBike(dt) {
         }
     }
 
-    // Air physics
+    // AIR PHYSICS
     if (airborne) {
         verticalSpeed -= gravity * dt;
         bike.position.y += verticalSpeed * dt;
@@ -768,6 +893,7 @@ function updateBike(dt) {
             } else {
                 airborne = false;
                 verticalSpeed = 0;
+
                 if (!spinActive) {
                     bike.rotation.x = 0;
                     stuntName = 'Landing!';
@@ -777,41 +903,58 @@ function updateBike(dt) {
     }
 
     bike.rotation.x = THREE.MathUtils.lerp(
-        bike.rotation.x, bikePitch, dt * 5
+        bike.rotation.x,
+        bikePitch,
+        dt * 5
     );
 
-    if (bike.position.x > 550) bike.position.x = 550;
-    if (bike.position.x < -550) bike.position.x = -550;
-    if (bike.position.z > 550) bike.position.z = 550;
-    if (bike.position.z < -550) bike.position.z = -550;
+    // WORLD BOUNDARIES
+    bike.position.x = THREE.MathUtils.clamp(
+        bike.position.x, -550, 550
+    );
 
+    bike.position.z = THREE.MathUtils.clamp(
+        bike.position.z, -550, 550
+    );
+
+    // HUD
     document.getElementById('speed').textContent =
         Math.round(Math.abs(speed) * 3.6);
 
     document.getElementById('stunt').textContent = stuntName;
     document.getElementById('score').textContent = score;
-    document.getElementById('turbo').textContent = turbo ? 'ON 🔥' : 'OFF';
+
+    document.getElementById('turbo').textContent =
+        turbo ? 'ON 🔥' : 'OFF';
 }
 
 // ==========================================
-// TRAFFIC + PEOPLE
+// TRAFFIC AND PEDESTRIANS
 // ==========================================
 
 function updateTraffic(dt) {
     for (const car of cars) {
         if (car.axis === 'z') {
             car.object.position.z += car.speed * dt;
-            if (car.object.position.z > 500) car.object.position.z = -500;
+
+            if (car.object.position.z > 500) {
+                car.object.position.z = -500;
+            }
         } else {
             car.object.position.x += car.speed * dt;
-            if (car.object.position.x > 500) car.object.position.x = -500;
+
+            if (car.object.position.x > 500) {
+                car.object.position.x = -500;
+            }
         }
     }
 
     for (const person of pedestrians) {
         person.direction += (Math.random() - 0.5) * dt * 0.4;
+
         person.object.position.x +=
             Math.sin(person.direction) * person.speed * dt;
+
         person.object.position.z +=
             Math.cos(person.direction) * person.speed * dt;
 
@@ -835,15 +978,17 @@ function updateCamera(dt) {
     const distance = closeCamera ? 5 : 10;
     const height = closeCamera ? 3 : 5;
 
+    // Camera stays behind the bike's actual heading.
     const behind = new THREE.Vector3(
-        -Math.sin(bike.rotation.y) * distance,
+        -Math.cos(bike.rotation.y) * distance,
         height,
-        -Math.cos(bike.rotation.y) * distance
+        Math.sin(bike.rotation.y) * distance
     );
 
     const target = bike.position.clone().add(behind);
 
     camera.position.lerp(target, dt * 4);
+
     camera.lookAt(
         bike.position.x,
         bike.position.y + 1.3,
@@ -876,5 +1021,9 @@ animate();
 window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
 });
