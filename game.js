@@ -1,371 +1,334 @@
+```javascript
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+// =====================================
+// MTB UNLEASHED v0.2
+// NEW YORK CITY EDITION
+// =====================================
 
 // SCENE
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 45, 180);
+scene.background = new THREE.Color(0x9bc9e8);
+scene.fog = new THREE.Fog(0x9bc9e8, 100, 430);
 
 const camera = new THREE.PerspectiveCamera(
-    75, window.innerWidth / window.innerHeight, 0.1, 500
+    72, window.innerWidth / window.innerHeight, 0.1, 1000
 );
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
 document.body.appendChild(renderer.domElement);
 
-// LIGHTS
-const sun = new THREE.DirectionalLight(0xffffff, 2);
-sun.position.set(30, 60, 20);
+// LIGHTING
+const sun = new THREE.DirectionalLight(0xffedcf, 3);
+sun.position.set(-80, 120, -50);
 sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -100;
+sun.shadow.camera.right = 100;
+sun.shadow.camera.top = 100;
+sun.shadow.camera.bottom = -100;
 scene.add(sun);
 
-const ambient = new THREE.HemisphereLight(0xffffff, 0x555566, 1.5);
+const ambient = new THREE.HemisphereLight(0xd9efff, 0x59634b, 2);
 scene.add(ambient);
 
 // MATERIALS
-const green = new THREE.MeshStandardMaterial({ color: 0x55bb22 });
-const roadMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
-const black = new THREE.MeshStandardMaterial({ color: 0x111111 });
-const metal = new THREE.MeshStandardMaterial({ color: 0xcccccc });
-const skin = new THREE.MeshStandardMaterial({ color: 0xd99b70 });
-const shirt = new THREE.MeshStandardMaterial({ color: 0xff3333 });
-const pants = new THREE.MeshStandardMaterial({ color: 0x222e55 });
+const mat = (color, roughness = 0.85) =>
+    new THREE.MeshStandardMaterial({ color, roughness });
+
+const grassMat = mat(0x548b46);
+const roadMat = mat(0x30343a);
+const sidewalkMat = mat(0xb6b0a3);
+const whiteMat = mat(0xffffff);
+const blackMat = mat(0x15191e);
+const metalMat = mat(0xb9c4cc, 0.35);
+const greenMat = mat(0x76d42c);
+const skinMat = mat(0xd99b78);
+const shirtMat = mat(0xe33e36);
+const pantsMat = mat(0x263858);
+
+// GROUPS
+const world = new THREE.Group();
+scene.add(world);
+
+const city = new THREE.Group();
+world.add(city);
+
+// HELPERS
+function box(parent, x, y, z, w, h, d, material) {
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        material
+    );
+
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+}
 
 // GROUND
 const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(500, 500),
-    new THREE.MeshStandardMaterial({ color: 0x477d38 })
+    new THREE.PlaneGeometry(1000, 1000),
+    grassMat
 );
 ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.08;
+ground.position.y = -0.15;
 ground.receiveShadow = true;
-scene.add(ground);
+world.add(ground);
 
-// ROAD
-const road = new THREE.Mesh(
-    new THREE.BoxGeometry(14, 0.15, 500),
-    roadMat
-);
-road.position.y = 0;
-road.receiveShadow = true;
-scene.add(road);
+// MAIN ROAD
+box(world, 0, -0.02, 0, 18, 0.2, 1000, roadMat);
 
-// ROAD LINES
-for (let z = -240; z < 250; z += 12) {
-    const line = new THREE.Mesh(
-        new THREE.BoxGeometry(0.18, 0.03, 5),
-        new THREE.MeshBasicMaterial({ color: 0xffffff })
-    );
-    line.position.set(0, 0.1, z);
-    scene.add(line);
+// SIDEWALKS
+for (const side of [-1, 1]) {
+    box(world, side * 11, 0.05, 0, 4, 0.3, 1000, sidewalkMat);
 }
 
-// CITY BUILDINGS
-for (let z = -220; z < 230; z += 22) {
-    for (const side of [-1, 1]) {
-        const h = 12 + Math.random() * 25;
-        const w = 9 + Math.random() * 5;
+// ROAD MARKINGS
+for (let z = -490; z < 500; z += 15) {
+    box(world, 0, 0.095, z, 0.16, 0.025, 7, whiteMat);
+}
 
-        const building = new THREE.Mesh(
-            new THREE.BoxGeometry(w, h, 14),
-            new THREE.MeshStandardMaterial({
-                color: new THREE.Color().setHSL(
-                    Math.random() * 0.15 + 0.52,
-                    0.3, 0.4 + Math.random() * 0.25
-                )
-            })
-        );
+for (const side of [-1, 1]) {
+    box(world, side * 8.7, 0.1, 0, 0.12, 0.025, 1000, whiteMat);
+}
 
-        building.position.set(side * (13 + w / 2), h / 2, z);
-        building.castShadow = true;
-        building.receiveShadow = true;
-        scene.add(building);
+// BUILDING PALETTES
+const palettes = [
+    [0x9b6548, 0x86543d, 0xb47b59], // Brooklyn brick
+    [0xc6b59c, 0xd8c8ad, 0xa9987e], // Beige
+    [0x687f91, 0x829eae, 0x536b80], // Blue glass
+    [0x77736e, 0x96918b, 0x5e5a56], // Grey
+    [0x9c8a70, 0xb09b7c, 0x806f59]  // Brownstone
+];
 
-        // WINDOWS
-        for (let y = 4; y < h - 2; y += 4) {
+const windowMaterials = [
+    mat(0x91c9df, 0.35),
+    mat(0xb9d7e2, 0.3),
+    mat(0xf4dca1, 0.4)
+];
+
+function createBuilding(x, z, width, depth, height, palette) {
+    const group = new THREE.Group();
+    city.add(group);
+
+    const mainMaterial = mat(palette[0]);
+    const trimMaterial = mat(palette[1]);
+
+    // Main structure
+    box(
+        group, x, height / 2, z,
+        width, height, depth, mainMaterial
+    );
+
+    // Roof
+    box(
+        group, x, height + 0.25, z,
+        width + 0.4, 0.5, depth + 0.4, trimMaterial
+    );
+
+    // Front facade facing road
+    const facingX = x > 0 ? -1 : 1;
+
+    const rows = Math.floor(height / 4);
+    const columns = Math.max(2, Math.floor(depth / 3));
+
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < columns; col++) {
             const windowMesh = new THREE.Mesh(
-                new THREE.BoxGeometry(0.15, 1.5, 2),
-                new THREE.MeshBasicMaterial({ color: 0x9eeeff })
+                new THREE.BoxGeometry(0.09, 1.65, 1.65),
+                windowMaterials[(row + col) % 3]
             );
+
             windowMesh.position.set(
-                side * (13 + w + 0.05),
-                y,
-                z
+                x + facingX * (width / 2 + 0.06),
+                2.5 + row * 4,
+                z - depth / 2 + 2 + col * 3
             );
-            scene.add(windowMesh);
+
+            group.add(windowMesh);
         }
     }
+
+    // Side facade windows
+    for (let y = 3; y < height - 2; y += 4) {
+        for (let side = -1; side <= 1; side += 2) {
+            const windowMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(1.5, 1.7, 0.08),
+                windowMaterials[Math.floor(Math.random() * 3)]
+            );
+
+            windowMesh.position.set(
+                x + side * (width / 2 + 0.06),
+                y,
+                z + depth / 2 + 0.05
+            );
+
+            group.add(windowMesh);
+        }
+    }
+
+    // Rooftop structures
+    if (height > 25) {
+        box(
+            group, x, height + 1.5, z,
+            width * 0.35, 2.5, depth * 0.35,
+            trimMaterial
+        );
+    }
+
+    return group;
+}
+
+// NEW YORK CITY BUILDINGS
+// 2-3 buildings share a similar local colour palette.
+let buildingIndex = 0;
+let paletteIndex = 0;
+
+for (let z = -450; z <= 450; z += 30) {
+    if (buildingIndex % 3 === 0) {
+        paletteIndex = Math.floor(Math.random() * palettes.length);
+    }
+
+    for (const side of [-1, 1]) {
+        const width = 12 + Math.random() * 5;
+        const depth = 19 + Math.random() * 5;
+
+        let height;
+
+        if (Math.abs(z) < 100) {
+            // Manhattan skyscrapers
+            height = 35 + Math.random() * 50;
+        } else if (Math.abs(z) < 230) {
+            // Mixed city buildings
+            height = 18 + Math.random() * 22;
+        } else {
+            // Brooklyn-style buildings
+            height = 12 + Math.random() * 14;
+        }
+
+        const palette = palettes[paletteIndex];
+
+        createBuilding(
+            side * (17 + width / 2),
+            z,
+            width,
+            depth,
+            height,
+            palette
+        );
+    }
+
+    buildingIndex++;
+}
+
+// TREES
+const trunkMat = mat(0x69432b);
+const leafMaterials = [
+    mat(0x287b3c),
+    mat(0x398c43),
+    mat(0x4a994b)
+];
+
+function createTree(x, z, scale = 1) {
+    const tree = new THREE.Group();
+    world.add(tree);
+
+    const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.32, 3 * scale, 8),
+        trunkMat
+    );
+    trunk.position.y = 1.5 * scale;
+    tree.add(trunk);
+
+    const leaves = new THREE.Mesh(
+        new THREE.SphereGeometry(1.5 * scale, 10, 10),
+        leafMaterials[Math.floor(Math.random() * 3)]
+    );
+    leaves.position.y = 3.5 * scale;
+    leaves.scale.y = 1.15;
+    leaves.castShadow = true;
+    tree.add(leaves);
+
+    tree.position.set(x, 0, z);
+}
+
+for (let z = -450; z < 450; z += 13) {
+    createTree(-13, z, 0.9 + Math.random() * 0.3);
+    createTree(13, z + 6, 0.9 + Math.random() * 0.3);
+}
+
+// STREETLIGHTS
+const lampMat = mat(0x35383d);
+const lampLightMat = new THREE.MeshStandardMaterial({
+    color: 0xffe2a0,
+    emissive: 0xffb64a,
+    emissiveIntensity: 1.2
+});
+
+for (let z = -440; z < 450; z += 45) {
+    for (const side of [-1, 1]) {
+        const x = side * 10.5;
+
+        box(world, x, 2.5, z, 0.13, 5, 0.13, lampMat);
+        box(world, x - side * 0.7, 5, z, 1.4, 0.13, 0.13, lampMat);
+
+        const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.2, 10, 10),
+            lampLightMat
+        );
+        bulb.position.set(x - side * 1.2, 4.9, z);
+        world.add(bulb);
+    }
+}
+
+// PARK AREA
+const park = box(world, 65, -0.02, 0, 90, 0.12, 400, grassMat);
+
+// Park cycling path
+box(world, 65, 0.08, 0, 5, 0.12, 400, sidewalkMat);
+
+for (let z = -180; z < 180; z += 18) {
+    createTree(45 + Math.random() * 35, z, 1.2);
 }
 
 // STUNT RAMPS
 function createRamp(x, z, width, height, length) {
     const ramp = new THREE.Mesh(
         new THREE.BoxGeometry(width, 0.5, length),
-        new THREE.MeshStandardMaterial({ color: 0xff7700 })
+        mat(0xff812d)
     );
 
     ramp.position.set(x, height / 2, z);
-    ramp.rotation.x = -Math.atan(height / length * 2);
+    ramp.rotation.x = -Math.atan(height / length);
     ramp.castShadow = true;
-    scene.add(ramp);
+    ramp.receiveShadow = true;
+    world.add(ramp);
 }
 
-createRamp(0, -25, 5, 3, 9);
+createRamp(0, -25, 6, 3, 9);
 createRamp(5, -60, 7, 4, 12);
 createRamp(-5, 20, 6, 3, 10);
 
-// BIKE
+// =====================================
+// MTB BIKE
+// =====================================
+
 const bike = new THREE.Group();
 scene.add(bike);
 
 function cylinderBetween(parent, a, b, radius, material) {
     const direction = new THREE.Vector3().subVectors(b, a);
+
     const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, direction.length(), 10),
-        material
-    );
-
-    mesh.position.copy(a).add(b).multiplyScalar(0.5);
-    mesh.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        direction.normalize()
-    );
-
-    parent.add(mesh);
-    mesh.castShadow = true;
-    return mesh;
-}
-
-// WHEELS
-const wheels = [];
-
-function createWheel(z) {
-    const wheel = new THREE.Mesh(
-        new THREE.TorusGeometry(0.48, 0.055, 10, 32),
-        black
-    );
-
-    wheel.rotation.y = Math.PI / 2;
-    wheel.position.set(0, 0.55, z);
-    bike.add(wheel);
-    wheels.push(wheel);
-
-    const hub = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.07, 0.07, 0.12, 16),
-        metal
-    );
-    hub.rotation.z = Math.PI / 2;
-    hub.position.copy(wheel.position);
-    bike.add(hub);
-}
-
-createWheel(-0.9);
-createWheel(0.9);
-
-// BIKE FRAME
-const rear = new THREE.Vector3(0, 0.55, 0.9);
-const front = new THREE.Vector3(0, 0.55, -0.9);
-const seat = new THREE.Vector3(0, 1.25, 0.25);
-const crank = new THREE.Vector3(0, 0.55, 0.05);
-
-cylinderBetween(bike, rear, seat, 0.045, green);
-cylinderBetween(bike, seat, crank, 0.045, green);
-cylinderBetween(bike, crank, rear, 0.045, green);
-cylinderBetween(bike, seat, front, 0.045, green);
-cylinderBetween(bike, front, crank, 0.045, green);
-cylinderBetween(bike, front, new THREE.Vector3(0, 1.35, -0.9), 0.05, metal);
-
-cylinderBetween(
-    bike,
-    new THREE.Vector3(-0.5, 1.35, -0.9),
-    new THREE.Vector3(0.5, 1.35, -0.9),
-    0.045, black
-);
-
-// SEAT
-const saddle = new THREE.Mesh(
-    new THREE.BoxGeometry(0.25, 0.08, 0.4),
-    black
-);
-saddle.position.set(0, 1.32, 0.25);
-bike.add(saddle);
-
-// RIDER
-const rider = new THREE.Group();
-bike.add(rider);
-
-const torso = new THREE.Mesh(
-    new THREE.BoxGeometry(0.48, 0.7, 0.32),
-    shirt
-);
-torso.position.set(0, 1.85, 0.25);
-torso.rotation.x = -0.25;
-rider.add(torso);
-
-const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.2, 20, 20),
-    skin
-);
-head.position.set(0, 2.35, -0.05);
-rider.add(head);
-
-// HELMET
-const helmet = new THREE.Mesh(
-    new THREE.SphereGeometry(0.23, 20, 16),
-    new THREE.MeshStandardMaterial({ color: 0xffff00 })
-);
-helmet.position.set(0, 2.48, -0.05);
-helmet.scale.set(1, 0.7, 1.1);
-rider.add(helmet);
-
-// LEGS
-const legs = [];
-
-for (const side of [-1, 1]) {
-    const leg = cylinderBetween(
-        rider,
-        new THREE.Vector3(side * 0.15, 1.55, 0.3),
-        new THREE.Vector3(side * 0.15, 0.95, 0.05),
-        0.09, pants
-    );
-    legs.push(leg);
-}
-
-// ARMS
-for (const side of [-1, 1]) {
-    cylinderBetween(
-        rider,
-        new THREE.Vector3(side * 0.22, 2.05, 0.1),
-        new THREE.Vector3(side * 0.25, 1.35, -0.75),
-        0.07, skin
-    );
-}
-
-// PHYSICS
-let speed = 0;
-let verticalVelocity = 0;
-let onGround = true;
-let cameraMode = 0;
-let night = false;
-
-const keys = {};
-
-window.addEventListener('keydown', e => {
-    keys[e.code] = true;
-
-    if (e.code === 'KeyC') {
-        cameraMode = 1 - cameraMode;
-    }
-
-    if (e.code === 'Space' && onGround) {
-        verticalVelocity = 8;
-        onGround = false;
-    }
-});
-
-window.addEventListener('keyup', e => {
-    keys[e.code] = false;
-});
-
-// CAMERA BUTTON
-document.getElementById('cameraBtn').onclick = () => {
-    cameraMode = 1 - cameraMode;
-};
-
-// DAY / NIGHT
-document.getElementById('timeBtn').onclick = () => {
-    night = !night;
-
-    scene.background.set(night ? 0x080d25 : 0x87ceeb);
-    scene.fog.color.set(night ? 0x080d25 : 0x87ceeb);
-    sun.intensity = night ? 0.15 : 2;
-    ambient.intensity = night ? 0.35 : 1.5;
-};
-
-// ANIMATION
-const clock = new THREE.Clock();
-
-function animate() {
-    requestAnimationFrame(animate);
-
-    const delta = Math.min(clock.getDelta(), 0.04);
-
-    if (keys['KeyW']) speed += 10 * delta;
-    if (keys['KeyS']) speed -= 15 * delta;
-    if (!keys['KeyW'] && !keys['KeyS']) {
-        speed *= Math.pow(0.97, delta * 60);
-    }
-
-    speed = THREE.MathUtils.clamp(speed, -8, 25);
-
-    if (keys['KeyA']) bike.rotation.y += 1.8 * delta;
-    if (keys['KeyD']) bike.rotation.y -= 1.8 * delta;
-
-    const forward = new THREE.Vector3(0, 0, 1)
-        .applyQuaternion(bike.quaternion);
-
-    bike.position.addScaledVector(forward, speed * delta);
-
-    // JUMP
-    verticalVelocity -= 18 * delta;
-    bike.position.y += verticalVelocity * delta;
-
-    if (bike.position.y <= 0) {
-        bike.position.y = 0;
-        verticalVelocity = 0;
-        onGround = true;
-    }
-
-    // PEDALLING
-    const pedal = Math.sin(clock.elapsedTime * 12 * Math.max(0.2, Math.abs(speed) / 5));
-
-    legs.forEach((leg, i) => {
-        leg.rotation.x = pedal * 0.5 * (i === 0 ? 1 : -1);
-    });
-
-    wheels.forEach(wheel => {
-        wheel.rotation.x += speed * delta * 2;
-    });
-
-    // CAMERA
-    const target = new THREE.Vector3();
-
-    if (cameraMode === 0) {
-        target.set(0, 4, -7);
-    } else {
-        target.set(0, 2.2, 0.5);
-    }
-
-    const desiredCamera = target
-        .applyQuaternion(bike.quaternion)
-        .add(bike.position);
-
-    camera.position.lerp(desiredCamera, 5 * delta);
-
-    const lookTarget = bike.position.clone();
-    lookTarget.y += cameraMode === 0 ? 1.5 : 2.1;
-
-    camera.lookAt(lookTarget);
-
-    // UI
-    document.getElementById('speed').textContent =
-        Math.abs(Math.round(speed * 3.6)) + ' KM/H';
-
-    document.getElementById('cameraBtn').textContent =
-        cameraMode === 0 ? 'CAMERA: THIRD PERSON' : 'CAMERA: FIRST PERSON';
-
-    renderer.render(scene, camera);
-}
-
-document.getElementById('loading').style.display = 'none';
-animate();
-
-// RESPONSIVE
-window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-});
+        new THREE.CylinderGeometry(
+            radius, radius,
