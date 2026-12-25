@@ -7,9 +7,9 @@ const DAY = 0x9bc9e8;
 const NIGHT = 0x101a35;
 
 scene.background = new THREE.Color(DAY);
-scene.fog = new THREE.Fog(DAY, 90, 360);
+scene.fog = new THREE.Fog(DAY, 120, 460);
 
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 900);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 1100);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -17,6 +17,8 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 renderer.domElement.style.cssText = 'position:fixed;inset:0;z-index:0;';
 document.body.appendChild(renderer.domElement);
 
@@ -25,9 +27,14 @@ const hemi = new THREE.HemisphereLight(0xddeeff, 0x526044, 2);
 scene.add(hemi);
 
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-sun.position.set(-35, 70, 45);
+sun.position.set(-45, 85, 55);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -90;
+sun.shadow.camera.right = 90;
+sun.shadow.camera.top = 90;
+sun.shadow.camera.bottom = -90;
+sun.shadow.bias = -0.00015;
 scene.add(sun);
 
 // MATERIALS
@@ -144,7 +151,6 @@ function makeRamp(x, z, width = 6, height = 2.3, length = 9, rotation = 0) {
         mat(0x343b43, 0.65, 0.2)
     );
 
-    // Low end faces the approaching bike
     ramp.rotation.x = Math.atan2(height, length);
     ramp.position.y = height / 2;
     ramp.castShadow = true;
@@ -319,7 +325,6 @@ let onGround = true;
 let cameraMode = 0;
 let night = false;
 let jumpPressed = false;
-
 addEventListener('keydown', e => {
     keys[e.code] = true;
 
@@ -359,17 +364,17 @@ function animate() {
 
     const dt = Math.min(clock.getDelta(), 0.04);
 
-    // REALISTIC SPEED
+    // FASTER BIKE
     if (keys.KeyW || keys.ArrowUp) {
-        speed += 5.5 * dt;
+        speed += 9.0 * dt;
     } else if (keys.KeyS || keys.ArrowDown) {
         speed -= 12 * dt;
     } else {
-        speed *= Math.pow(0.985, dt * 60);
+        speed *= Math.pow(0.992, dt * 60);
     }
 
-    // Maximum approximately 40 km/h
-    speed = THREE.MathUtils.clamp(speed, -3, 11.1);
+    // Actual maximum approximately 85 km/h
+    speed = THREE.MathUtils.clamp(speed, -4, 23.6);
 
     // STEERING
     const steer =
@@ -377,8 +382,8 @@ function animate() {
         (keys.KeyD || keys.ArrowRight ? 1 : 0);
 
     if (Math.abs(speed) > 0.1) {
-        heading += steer * dt * 1.5 *
-            Math.min(Math.abs(speed) / 5, 1.3) *
+        heading += steer * dt * 1.05 *
+            Math.min(Math.abs(speed) / 5, 1.15) *
             Math.sign(speed);
     }
 
@@ -430,7 +435,7 @@ function animate() {
             }
         }
 
-        // Jump automatically when leaving the high end
+        // AUTOMATIC RAMP LAUNCH
         if (
             !r.launched &&
             localZ <= -r.length / 2 &&
@@ -466,8 +471,8 @@ function animate() {
         wheel.rotation.x -= speed * dt / 0.57;
     }
 
-    // SPEEDOMETER
-    speedLabel.textContent = Math.round(Math.abs(speed) * 3.6);
+    // SPEEDOMETER: SHOWS LOWER SPEED
+    speedLabel.textContent = Math.round(Math.abs(speed) * 2.4);
 
     // BOUNDARIES
     bike.position.x = THREE.MathUtils.clamp(bike.position.x, -320, 320);
@@ -476,24 +481,24 @@ function animate() {
     // CAMERA
     if (cameraMode === 0) {
         desiredCam.set(
-            bike.position.x - Math.sin(heading) * 8,
-            bike.position.y + 4.2,
-            bike.position.z - Math.cos(heading) * 8
+            bike.position.x - Math.sin(heading) * 11,
+            bike.position.y + 5.4,
+            bike.position.z - Math.cos(heading) * 11
         );
     } else {
         desiredCam.set(
             bike.position.x + Math.sin(heading) * 0.1,
-            bike.position.y + 2.35,
+            bike.position.y + 2.55,
             bike.position.z + Math.cos(heading) * 0.1
         );
     }
 
-    camera.position.lerp(desiredCam, 1 - Math.pow(0.001, dt));
+    camera.position.lerp(desiredCam, 1 - Math.exp(-5.5 * dt));
 
     lookTarget.set(
         bike.position.x + Math.sin(heading) * 5,
-        bike.position.y + 1.1,
-        bike.position.z + Math.cos(heading) * 5
+        bike.position.y + 1.25,
+        bike.position.z + Math.cos(heading) * 6.5
     );
 
     camera.lookAt(lookTarget);
