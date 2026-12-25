@@ -1,26 +1,30 @@
-\<!DOCTYPE html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MTB UNLEASHED</title>
+    <link rel="stylesheet" href="style.css">
+</head>
 
-\<html lang="en"> \<head>     \<meta charset="UTF-8">     \<meta name="viewport" content="width=device-width, initial-scale=1.0">     \<title>MTB UNLEASHED\</title>     \<link rel="stylesheet" href="style.css"> \</head> \<body>
+<body>
 
-```
+    <div id="game-ui">
+        <h1>🚵 MTB UNLEASHED</h1>
 
+        <div id="speed">0 KM/H</div>
 
-<div id="game-ui">
-    <h1>🚵 MTB UNLEASHED</h1>
-    <div id="speed">0 KM/H</div>
+        <div id="controls">
+            <button id="cameraBtn">CAMERA: THIRD PERSON</button>
+            <button id="timeBtn">DAY / NIGHT</button>
+        </div>
 
-    <div id="controls">
-        <button id="cameraBtn">CAMERA: THIRD PERSON</button>
-        <button id="timeBtn">DAY / NIGHT</button>
+        <div id="instructions">
+            W A S D - Ride | SPACE - Jump | C - Camera
+        </div>
     </div>
 
-    <div id="instructions">
-        W A S D - Ride | SPACE - Jump | C - Camera
-    </div>
-</div>
+    <script type="module" src="game.js"></script>
 
-<script type="module" src="game.js"></script>
-```
-
-\</body>
-\</html>
+</body>
+</html>
