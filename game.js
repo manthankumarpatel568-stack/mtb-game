@@ -1,7 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 // ==========================================
-// MTB UNLEASHED - NYC FIXED PHYSICS VERSION
+// MTB UNLEASHED - COMPLETE GAME
 // ==========================================
 
 const scene = new THREE.Scene();
@@ -104,12 +104,13 @@ for (let z = -500; z <= 500; z += 100) {
             new THREE.BoxGeometry(3, 0.2, 100),
             sidewalkMat
         );
+
         path.position.set(x, 0.05, z);
         scene.add(path);
     }
 }
 
-// BUILDINGS
+// BUILDINGS AND COLLISION
 const buildingColliders = [];
 
 function createBuilding(x, z, width, depth, height) {
@@ -125,13 +126,13 @@ function createBuilding(x, z, width, depth, height) {
     body.position.y = height / 2;
     building.add(body);
 
-    const windowMat = mat(0x8cc7df, 0.25);
+    const windowMaterial = mat(0x8cc7df, 0.25);
 
     for (let y = 3; y < height - 2; y += 5) {
         for (let wx = -width / 2 + 2; wx < width / 2 - 1; wx += 4) {
             const windowMesh = new THREE.Mesh(
                 new THREE.BoxGeometry(1.7, 2.3, 0.12),
-                windowMat
+                windowMaterial
             );
 
             windowMesh.position.set(wx, y, depth / 2 + 0.07);
@@ -147,9 +148,10 @@ function createBuilding(x, z, width, depth, height) {
     scene.add(building);
 
     buildingColliders.push({
-        x, z,
-        halfW: width / 2 + 1.25,
-        halfD: depth / 2 + 1.25
+        x,
+        z,
+        halfW: width / 2 + 1.8,
+        halfD: depth / 2 + 1.8
     });
 }
 
@@ -184,6 +186,7 @@ function createTree(x, z, scale = 1) {
         new THREE.CylinderGeometry(0.35, 0.5, 4 * scale, 8),
         mat(0x68442a)
     );
+
     trunk.position.y = 2 * scale;
     tree.add(trunk);
 
@@ -191,6 +194,7 @@ function createTree(x, z, scale = 1) {
         new THREE.SphereGeometry(2.5 * scale, 9, 8),
         mat(0x286c30)
     );
+
     leaves.position.y = 5 * scale;
     tree.add(leaves);
 
@@ -202,6 +206,7 @@ const park = new THREE.Mesh(
     new THREE.PlaneGeometry(170, 170),
     mat(0x397c38)
 );
+
 park.rotation.x = -Math.PI / 2;
 park.position.set(320, 0.02, 320);
 scene.add(park);
@@ -230,6 +235,7 @@ const bridgeRoad = new THREE.Mesh(
     new THREE.BoxGeometry(180, 1.5, 18),
     mat(0x777777)
 );
+
 bridgeRoad.position.y = 12;
 bridge.add(bridgeRoad);
 
@@ -238,6 +244,7 @@ for (const x of [-65, 65]) {
         new THREE.BoxGeometry(5, 55, 5),
         mat(0x777f85)
     );
+
     tower.position.set(x, 39, 0);
     bridge.add(tower);
 }
@@ -247,6 +254,7 @@ for (let x = -80; x <= 80; x += 10) {
         new THREE.BoxGeometry(0.5, 28, 0.5),
         metalMat
     );
+
     pole.position.set(x, 26, 0);
     bridge.add(pole);
 }
@@ -291,6 +299,7 @@ const stuntGround = new THREE.Mesh(
     new THREE.PlaneGeometry(100, 100),
     mat(0x777777)
 );
+
 stuntGround.rotation.x = -Math.PI / 2;
 stuntGround.position.set(320, 0.03, -250);
 scene.add(stuntGround);
@@ -306,10 +315,6 @@ createRamp(320, -300, 16, 6);
 const bike = new THREE.Group();
 scene.add(bike);
 
-// Bike forward direction = +X
-// Pitch axis = Z
-bike.rotation.order = 'YXZ';
-
 const wheelGeometry = new THREE.TorusGeometry(0.55, 0.09, 12, 32);
 
 function createWheel(x) {
@@ -322,12 +327,14 @@ function createWheel(x) {
         new THREE.TorusGeometry(0.43, 0.035, 8, 32),
         metalMat
     );
+
     wheelGroup.add(rim);
 
     const hub = new THREE.Mesh(
         new THREE.CylinderGeometry(0.08, 0.08, 0.3, 16),
         metalMat
     );
+
     hub.rotation.x = Math.PI / 2;
     wheelGroup.add(hub);
 
@@ -393,6 +400,7 @@ const seat = new THREE.Mesh(
     new THREE.BoxGeometry(0.45, 0.12, 0.3),
     blackMat
 );
+
 seat.position.set(-0.45, 1.5, 0);
 bike.add(seat);
 
@@ -448,6 +456,7 @@ function createCar(x, z, axis) {
         new THREE.BoxGeometry(4, 1.5, 2),
         mat(colors[Math.floor(Math.random() * colors.length)])
     );
+
     body.position.y = 1;
     car.add(body);
 
@@ -455,6 +464,7 @@ function createCar(x, z, axis) {
         new THREE.BoxGeometry(2, 0.9, 1.7),
         mat(0x9ec4d7)
     );
+
     roof.position.y = 2;
     car.add(roof);
 
@@ -580,7 +590,6 @@ const keys = {};
 
 let closeCamera = false;
 let night = false;
-
 let spinActive = false;
 let spinProgress = 0;
 
@@ -675,8 +684,9 @@ function getRoadRespawnPoint(x, z) {
                 THREE.MathUtils.clamp(z, -480, 480)
             );
 
-            const d = (candidate.x - x) ** 2 +
-                      (candidate.z - z) ** 2;
+            const d =
+                (candidate.x - x) ** 2 +
+                (candidate.z - z) ** 2;
 
             if (d < bestDist) {
                 bestDist = d;
@@ -693,8 +703,9 @@ function getRoadRespawnPoint(x, z) {
                 rz + offset
             );
 
-            const d = (candidate.x - x) ** 2 +
-                      (candidate.z - z) ** 2;
+            const d =
+                (candidate.x - x) ** 2 +
+                (candidate.z - z) ** 2;
 
             if (d < bestDist) {
                 bestDist = d;
@@ -753,19 +764,20 @@ function crash() {
     bikePitch = 0;
     spinActive = false;
 
-    // Reset pitch before falling sideways.
     bike.rotation.z = 0;
     bike.position.y = 0.05;
 
     stuntName = 'CRASH!';
 }
 
+// ==========================================
 // BIKE UPDATE
+// ==========================================
+
 function updateBike(dt) {
     if (crashed) {
         crashTimer -= dt;
 
-        // Fall sideways instead of diving into the road.
         bike.rotation.x = THREE.MathUtils.lerp(
             bike.rotation.x,
             1.15,
@@ -823,8 +835,13 @@ function updateBike(dt) {
         bike.position.z -
         Math.sin(bike.rotation.y) * speed * dt;
 
-    // Building collision
-    if (!airborne && isInsideBuilding(nextX, nextZ)) {
+    // ======================================
+    // IMPORTANT BUILDING COLLISION FIX
+    // Building collision now works even
+    // when the bike is airborne from SPACE.
+    // ======================================
+
+    if (isInsideBuilding(nextX, nextZ)) {
         crash();
         return;
     }
@@ -832,7 +849,7 @@ function updateBike(dt) {
     bike.position.x = nextX;
     bike.position.z = nextZ;
 
-    // Rider standing during turbo
+    // TURBO RIDER STANDING
     const standAmount = turbo ? 1 : 0;
 
     torso.position.y = THREE.MathUtils.lerp(
@@ -858,11 +875,7 @@ function updateBike(dt) {
     rearWheel.rotation.z -= speed * dt;
     frontWheel.rotation.z -= speed * dt;
 
-    // ======================================
-    // WHEELIE AND STOPPIE - FIXED AXIS
-    // Bike faces +X, so pitch is around Z.
-    // ======================================
-
+    // WHEELIE AND STOPPIE
     if (!airborne) {
         if (keys.KeyR) {
             bikePitch = Math.min(
@@ -890,13 +903,11 @@ function updateBike(dt) {
             }
         }
 
-        // Too much tilt causes a crash.
         if (bikePitch >= 0.86 || bikePitch <= -0.86) {
             crash();
             return;
         }
 
-        // Keep the supporting wheel touching the road.
         const supportX = bikePitch >= 0 ? -0.9 : 0.9;
 
         const supportWheelHeight =
@@ -916,7 +927,6 @@ function updateBike(dt) {
         verticalSpeed = 9;
         airborne = true;
         jumpCooldown = 0.4;
-        bike.position.y = 0.05;
     }
 
     jumpCooldown -= dt;
@@ -1025,14 +1035,12 @@ function updateTraffic(dt) {
             }
         }
 
-        // IMPROVED CAR COLLISION
+        // CAR COLLISION
         if (!crashed && !airborne) {
             const dx = bike.position.x - car.object.position.x;
             const dz = bike.position.z - car.object.position.z;
 
-            const distance = Math.sqrt(dx * dx + dz * dz);
-
-            if (distance < 3.5) {
+            if (Math.sqrt(dx * dx + dz * dz) < 3.5) {
                 crash();
                 break;
             }
@@ -1062,10 +1070,7 @@ function updateTraffic(dt) {
     }
 }
 
-// ==========================================
 // CAMERA
-// ==========================================
-
 function updateCamera(dt) {
     const distance = closeCamera ? 5 : 10;
     const height = closeCamera ? 3 : 5;
@@ -1087,10 +1092,7 @@ function updateCamera(dt) {
     );
 }
 
-// ==========================================
 // GAME LOOP
-// ==========================================
-
 function animate() {
     requestAnimationFrame(animate);
 
