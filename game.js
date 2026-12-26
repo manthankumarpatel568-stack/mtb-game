@@ -490,7 +490,7 @@ function createCar(x, z, axis) {
         object: car,
         axis,
         direction: Math.random() < 0.5 ? 1 : -1,
-        speed: 10 + Math.random() * 7
+        speed: 46 + Math.random() * 10
     });
 }
 
@@ -835,12 +835,6 @@ function updateBike(dt) {
         bike.position.z -
         Math.sin(bike.rotation.y) * speed * dt;
 
-    // ======================================
-    // IMPORTANT BUILDING COLLISION FIX
-    // Building collision now works even
-    // when the bike is airborne from SPACE.
-    // ======================================
-
     if (isInsideBuilding(nextX, nextZ)) {
         crash();
         return;
@@ -1035,12 +1029,25 @@ function updateTraffic(dt) {
             }
         }
 
-        // CAR COLLISION
+        // ACCURATE CAR COLLISION
+        // Car body is 4 x 2 units.
+        // Bike collision radius is 0.65 units.
         if (!crashed && !airborne) {
-            const dx = bike.position.x - car.object.position.x;
-            const dz = bike.position.z - car.object.position.z;
+            const dx = Math.abs(
+                bike.position.x - car.object.position.x
+            );
 
-            if (Math.sqrt(dx * dx + dz * dz) < 3.5) {
+            const dz = Math.abs(
+                bike.position.z - car.object.position.z
+            );
+
+            const halfWidth = car.axis === 'z' ? 1 : 2;
+            const halfLength = car.axis === 'z' ? 2 : 1;
+
+            const touchingX = dx < halfWidth + 0.65;
+            const touchingZ = dz < halfLength + 0.65;
+
+            if (touchingX && touchingZ) {
                 crash();
                 break;
             }
