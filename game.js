@@ -338,21 +338,39 @@ function createWheel(x) {
     hub.rotation.x = Math.PI / 2;
     wheelGroup.add(hub);
 
+    // FIXED SPOKES - PROPERLY INSIDE THE TYRE
     for (let i = 0; i < 12; i++) {
         const angle = (i / 12) * Math.PI * 2;
 
+        const spokeLength = 0.82;
+
         const spoke = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.012, 0.012, 0.86, 5),
+            new THREE.CylinderGeometry(
+                0.009,
+                0.009,
+                spokeLength,
+                5
+            ),
             metalMat
+        );
+
+        const direction = new THREE.Vector3(
+            0,
+            Math.cos(angle),
+            Math.sin(angle)
         );
 
         spoke.position.set(
             0,
-            Math.cos(angle) * 0.22,
-            Math.sin(angle) * 0.22
+            Math.cos(angle) * spokeLength / 2,
+            Math.sin(angle) * spokeLength / 2
         );
 
-        spoke.rotation.x = angle;
+        spoke.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            direction
+        );
+
         wheelGroup.add(spoke);
     }
 
@@ -802,14 +820,19 @@ function updateBike(dt) {
     const turbo = keys.ShiftLeft || keys.ShiftRight;
     const maxSpeed = turbo ? turboMaxSpeed : normalMaxSpeed;
 
+    // FIX: RELEASE W = SLOW DOWN WITHOUT AUTOMATIC REVERSE
     if (keys.KeyW) {
         speed += (turbo ? 19 : 13) * dt;
-    } else {
-        speed -= 2.5 * dt;
-    }
-
-    if (keys.KeyS) {
+    } else if (keys.KeyS) {
         speed -= 20 * dt;
+    } else {
+        // Gradually bring speed towards zero.
+        // Never cross zero just because W was released.
+        if (speed > 0) {
+            speed = Math.max(0, speed - 2.5 * dt);
+        } else if (speed < 0) {
+            speed = Math.min(0, speed + 2.5 * dt);
+        }
     }
 
     speed = THREE.MathUtils.clamp(speed, -8, maxSpeed);
@@ -866,8 +889,8 @@ function updateBike(dt) {
 
     helmet.position.y = head.position.y + 0.17;
 
-    rearWheel.rotation.z -= speed * dt;
-    frontWheel.rotation.z -= speed * dt;
+    rearWheel.rotation.x -= speed * dt;
+    frontWheel.rotation.x -= speed * dt;
 
     // WHEELIE AND STOPPIE
     if (!airborne) {
@@ -1030,8 +1053,6 @@ function updateTraffic(dt) {
         }
 
         // ACCURATE CAR COLLISION
-        // Car body is 4 x 2 units.
-        // Bike collision radius is 0.65 units.
         if (!crashed && !airborne) {
             const dx = Math.abs(
                 bike.position.x - car.object.position.x
